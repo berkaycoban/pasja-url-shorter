@@ -7,17 +7,25 @@ export default {
 		const method = request.method;
 
 		if (method === 'GET') {
-			const url = new URL(request.url);
-			const pathname = url.pathname;
+			try {
+				const url = new URL(request.url);
+				const pathname = url?.pathname || '/';
+				const key = pathname.slice(1);
 
-			const key = pathname.slice(1);
-			const storedUrl = await env.KV.get(key);
+				if (!key) {
+					return new Response('Key is required in the URL path', { status: 400 });
+				}
 
-			if (storedUrl) {
-				return new Response(storedUrl);
+				const storedUrl = await env.KV.get(key);
+
+				if (storedUrl) {
+					return new Response(storedUrl);
+				}
+
+				return new Response('URL not found', { status: 404 });
+			} catch (error) {
+				return new Response('Invalid URL', { status: 400 });
 			}
-
-			return new Response('URL not found', { status: 404 });
 		}
 
 		if (method === 'POST') {
